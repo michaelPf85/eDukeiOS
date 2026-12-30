@@ -19,4 +19,9 @@ int main()
     assert(small[0] == 10 && small[1] == 0 && small[2] == 30);
     iosBlitIndexed<uint16_t>(small, 2, 1, 2, source, 2, 2, palette);
     assert(small[1] == 0);
+
+    // Nine bytes fit two pixels but would misalign the next row.
+    uint32_t guarded[4] = {99, 99, 99, 99};
+    iosBlitIndexed<uint32_t>(guarded, 2, 1, 9, source, 2, 2, palette);
+    assert(guarded[0] == 99 && guarded[1] == 99);
 }
