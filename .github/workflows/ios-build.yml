@@ -7,8 +7,6 @@ on:
       - "platform/Apple/**"
       - "source/**"
   workflow_dispatch:
-  push:
-    branches: [ipad_retina_resolution]
 
 permissions:
   contents: read
