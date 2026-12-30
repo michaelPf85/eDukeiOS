@@ -11973,6 +11973,14 @@ int32_t videoSetGameMode(char davidoption, int32_t daupscaledxdim, int32_t daups
 #endif
     if (videoSetMode(daupscaledxdim,daupscaledydim,dabpp,davidoption) < 0) return -1;
 
+#ifdef EDUKE32_IOS
+    // UIKit can override a saved video mode. Allocate the indexed frame from
+    // the selected mode. The SDL surface has its own size and byte pitch.
+    daupscaledxdim = xres;
+    daupscaledydim = yres;
+    dabpp = bpp;
+#endif
+
     // Workaround possible bugs in the GL driver
     makeasmwriteable();
 
@@ -11992,6 +12000,10 @@ int32_t videoSetGameMode(char davidoption, int32_t daupscaledxdim, int32_t daups
     }
     xdim = daupscaledxdim/scalefactor;
     ydim = daupscaledydim/scalefactor;
+#ifdef EDUKE32_IOS
+    // Initialize row offsets even when SDL reuses the window on a detail change.
+    bytesperline = xdim;
+#endif
 
 #ifdef USE_OPENGL
     fxdim = (float) xdim;

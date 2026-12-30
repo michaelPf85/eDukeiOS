@@ -1,8 +1,36 @@
 #include "ios_blit.h"
 #include <cassert>
+#include <vector>
+
+static void checkIPadRows(int width, int height, int sw, int sh)
+{
+    // Give each source row a different phase so a stride error is visible.
+    std::vector<uint8_t> src(sw * sh);
+    uint32_t colors[256];
+    for (int i = 0; i < 256; ++i)
+        colors[i] = 0xff000000u | i;
+    for (int y = 0; y < sh; ++y)
+        for (int x = 0; x < sw; ++x)
+            src[y * sw + x] = (x + 17 * y) & 255;
+
+    int const stride = (width + 15) & ~15;
+    std::vector<uint32_t> out(stride * height, 0);
+    iosBlitIndexed<uint32_t>(out.data(), width, height, stride * 4,
+                             src.data(), sw, sh, colors);
+    for (int y = 0; y < height; ++y)
+    {
+        for (int x = 0; x < width; ++x)
+            assert(out[y * stride + x] == colors[(x * sw / width + 17 * (y * sh / height)) & 255]);
+        for (int x = width; x < stride; ++x)
+            assert(out[y * stride + x] == 0);
+    }
+}
 
 int main()
 {
+    checkIPadRows(1366, 1024, 1600, 1200);
+    checkIPadRows(2732, 2048, 800, 600);
+    checkIPadRows(1376, 1032, 1600, 1200);
     uint8_t const source[] = {1, 2, 3, 4};
     uint32_t const palette[] = {0, 10, 20, 30, 40};
     uint32_t screen[20] = {};

@@ -2271,8 +2271,8 @@ void videoShowFrame(int32_t w)
           sdl_surface ? sdl_surface->pitch : -1,
           (sdl_surface && sdl_surface->format) ? sdl_surface->format->BitsPerPixel : -1,
           sdl_surface ? sdl_surface->pixels : nullptr,
-          softsurface_getDestinationBufferResolution().x,
-          softsurface_getDestinationBufferResolution().y);
+          softsurface_getBufferResolution().x,
+          softsurface_getBufferResolution().y);
 #endif
     if (SDL_MUSTLOCK(sdl_surface) && SDL_LockSurface(sdl_surface) != 0)
         return;
