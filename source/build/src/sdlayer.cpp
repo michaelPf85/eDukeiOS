@@ -1792,6 +1792,7 @@ int setvideomode_sdlcommonpost(int32_t x, int32_t y, int32_t c, int32_t fs, int3
 #endif
         refreshfreq = desktopmode.refresh_rate;
 
+#ifndef EDUKE32_IOS
     int const matchedResolution = (desktopmode.w == x && desktopmode.h == y);
     int const borderless = (r_borderless == 1 || (r_borderless == 2 && matchedResolution)) ? SDL_WINDOW_BORDERLESS : 0;
 
@@ -1816,6 +1817,8 @@ int setvideomode_sdlcommonpost(int32_t x, int32_t y, int32_t c, int32_t fs, int3
         }
     }
 
+#endif
+
     static double lastrefreshfreq;
 
     if (refreshfreq != lastrefreshfreq)
@@ -1824,6 +1827,7 @@ int setvideomode_sdlcommonpost(int32_t x, int32_t y, int32_t c, int32_t fs, int3
         lastrefreshfreq = refreshfreq;
     }
 
+#ifndef EDUKE32_IOS
     SDL_SetWindowSize(sdl_window, x, y);
 
     if (fs)
@@ -1850,6 +1854,7 @@ int setvideomode_sdlcommonpost(int32_t x, int32_t y, int32_t c, int32_t fs, int3
         }
     }
 
+#endif
     SDL_FlushEvent(SDL_WINDOWEVENT);
 #endif
 
@@ -1976,7 +1981,12 @@ int32_t videoSetMode(int32_t x, int32_t y, int32_t c, int32_t fs)
         // init
         sdl_window = SDL_CreateWindow("", g_windowPosValid ? g_windowPos.x : (int)SDL_WINDOWPOS_CENTERED_DISPLAY(display),
                                           g_windowPosValid ? g_windowPos.y : (int)SDL_WINDOWPOS_CENTERED_DISPLAY(display), x, y,
+#ifdef EDUKE32_IOS
+                                      // UIKit owns the display mode. Scale the software frame into its surface.
+                                      SDL_WINDOW_FULLSCREEN_DESKTOP);
+#else
                                       SDL_WINDOW_RESIZABLE | borderless);
+#endif
         if (!sdl_window)
             SDL2_VIDEO_ERR("SDL_CreateWindow");
 
@@ -2247,6 +2257,11 @@ void videoShowFrame(int32_t w)
     }
 
 #ifdef EDUKE32_IOS
+    // SDL can invalidate the window surface after a resize.
+    sdl_surface = SDL_GetWindowSurface(sdl_window);
+    if (!sdl_surface)
+        return;
+
     static uint32_t iOSPresentTraceCount;
     bool const iOSPresentTrace = iOSPresentTraceCount++ < 8;
     if (iOSPresentTrace)
@@ -2259,12 +2274,18 @@ void videoShowFrame(int32_t w)
           softsurface_getDestinationBufferResolution().x,
           softsurface_getDestinationBufferResolution().y);
 #endif
-    if (SDL_MUSTLOCK(sdl_surface)) SDL_LockSurface(sdl_surface);
+    if (SDL_MUSTLOCK(sdl_surface) && SDL_LockSurface(sdl_surface) != 0)
+        return;
 #ifdef EDUKE32_IOS
     if (iOSPresentTrace)
         LOG_F(INFO, "iOS present checkpoint: before software blit");
 #endif
+#ifdef EDUKE32_IOS
+    softsurface_blitBufferIOS(sdl_surface->pixels, sdl_surface->w, sdl_surface->h,
+                              sdl_surface->pitch, sdl_surface->format->BytesPerPixel);
+#else
     softsurface_blitBuffer((uint32_t*) sdl_surface->pixels, sdl_surface->format->BitsPerPixel);
+#endif
 #ifdef EDUKE32_IOS
     if (iOSPresentTrace)
         LOG_F(INFO, "iOS present checkpoint: after software blit");

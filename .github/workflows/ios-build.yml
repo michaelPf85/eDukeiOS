@@ -7,6 +7,8 @@ on:
       - "platform/Apple/**"
       - "source/**"
   workflow_dispatch:
+  push:
+    branches: [ipad_retina_resolution]
 
 permissions:
   contents: read
@@ -20,6 +22,11 @@ jobs:
     steps:
       - name: Check out eDukeiOS
         uses: actions/checkout@v6
+
+      - name: Test iOS software scaling and row padding
+        run: |
+          clang++ -std=c++14 -Wall -Wextra -Werror -Isource/build/include platform/Apple/ios_blit_test.cpp -o "$RUNNER_TEMP/test-blit"
+          "$RUNNER_TEMP/test-blit"
 
       - name: Generate iOS app icon assets
         run: |
