@@ -41,7 +41,11 @@ vec2_t softsurface_getDestinationBufferResolution();
 
 // Blit the surface's pixel buffer to the destination buffer using the palette set with softsurface_setPalette().
 // If the surface is not initialized, the function returns immediately.
+#ifdef EDUKE32_IOS
+void softsurface_blitBufferIOS(void *pixels, int width, int height, int pitch, int bytesPerPixel);
+#else
 void softsurface_blitBuffer(uint32_t* destBuffer,
                             uint32_t destBpp);
+#endif
 
 #endif /* SOFTSURFACE_H_ */
